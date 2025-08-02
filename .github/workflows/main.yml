@@ -1,0 +1,41 @@
+name: Free RDP Windows 11 - 12 Hours
+
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+    - name: Download Ngrok
+      run: |
+        Invoke-WebRequest -Uri https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-stable-windows-amd64.zip -OutFile ngrok.zip
+        Expand-Archive ngrok.zip
+
+    - name: Authenticate Ngrok Token
+      run: |
+        .\ngrok\ngrok.exe authtoken 2hKjtVozhid47PGcqfEgbcJXMFG_83Hcj1pFwivhr1XJPGBzo
+
+    - name: Start RDP Tunnel
+      run: |
+        .\ngrok\ngrok.exe tcp 3389 &
+
+    - name: Enable RDP and Setup
+      run: |
+        Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -name "fDenyTSConnections" -Value 0
+        Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+        net user runneradmin YourStrongPassword123
+
+    - name: Get RDP Address
+      run: |
+        Start-Sleep -Seconds 10
+        Invoke-RestMethod -Uri http://127.0.0.1:4040/api/tunnels > tunnels.json
+        $tunnels = Get-Content tunnels.json | ConvertFrom-Json
+        $publicUrl = $tunnels.tunnels[0].public_url
+        echo "RDP Address: $publicUrl"
+        echo "Username: runneradmin"
+        echo "Password: YourStrongPassword123"
+
+    - name: Keep Alive
+      run: |
+        ping -n 43200 127.0.0.1
